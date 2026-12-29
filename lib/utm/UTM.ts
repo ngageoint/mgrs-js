@@ -255,7 +255,7 @@ export class UTM {
    * @return UTM
    */
   public static from(point: Point, zone?: number, hemisphere?: Hemisphere): UTM {
-    if (!zone) {
+    if (zone === undefined || zone === null) {
       zone = GridZones.getZoneNumberFromPoint(point);
     }
     if (!hemisphere) {

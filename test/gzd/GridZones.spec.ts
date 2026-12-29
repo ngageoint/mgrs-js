@@ -1,5 +1,7 @@
+import { Point } from '@ngageoint/grid-js';
 import { expect } from 'chai';
 import { GridZones } from '../../lib/gzd/GridZones';
+import { MGRS } from '../../lib/MGRS';
 import { MGRSConstants } from '../../lib/MGRSConstants';
 import { MGRSUtils } from '../../lib/MGRSUtils';
 
@@ -55,6 +57,30 @@ describe('GridZones Tests', function () {
 
       if (bandLetter < MGRSConstants.MAX_BAND_LETTER) {
         bandLetter = MGRSUtils.nextBandLetter(bandLetter);
+      }
+    }
+  });
+
+  /**
+   * Test longitudes outside of -180 to 180, such as from a map panned across
+   * the antimeridian
+   */
+  it('test wrapped longitudes', function () {
+    expect(GridZones.getZoneNumberFromLongitude(-181)).to.equal(60);
+    expect(GridZones.getZoneNumberFromLongitude(-190)).to.equal(59);
+    expect(GridZones.getZoneNumberFromLongitude(181)).to.equal(1);
+    expect(GridZones.getZoneNumberFromLongitude(-186, false)).to.equal(59);
+    expect(GridZones.getZoneNumberFromLongitude(-186, true)).to.equal(60);
+
+    // latitudes include the Norway (60) and Svalbard (75) exceptions and the
+    // polar regions
+    for (const latitude of [-85, -80, -33.5, 0, 40, 60, 75, 85]) {
+      for (let longitude = -179.5; longitude < 180; longitude += 0.5) {
+        const expected = MGRS.from(Point.point(longitude, latitude)).toString();
+        for (const offset of [-720, -360, 360, 720]) {
+          const wrapped = MGRS.from(Point.point(longitude + offset, latitude)).toString();
+          expect(wrapped, longitude + offset + ', ' + latitude).to.equal(expected);
+        }
       }
     }
   });
