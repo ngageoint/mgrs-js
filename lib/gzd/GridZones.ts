@@ -249,6 +249,7 @@ export class GridZones {
    * @return zone number
    */
   public static getZoneNumber(longitude: number, latitude: number): number {
+    longitude = this.normalizeLongitude(longitude);
     let zoneNumber = this.getZoneNumberFromLongitude(longitude);
     const svalbardZone = this.isSvalbardZone(zoneNumber);
     const norwayZone = this.isNorwayZone(zoneNumber);
@@ -264,6 +265,23 @@ export class GridZones {
   }
 
   /**
+   * Normalize the longitude to be between {@link MGRSConstants#MIN_LON} and
+   * {@link MGRSConstants#MAX_LON}. The % operator keeps the sign of the
+   * dividend, so 360 is added back for longitudes west of -180.
+   *
+   * @param longitude
+   *            longitude in degrees
+   * @return normalized longitude
+   */
+  private static normalizeLongitude(longitude: number): number {
+    if (longitude < MGRSConstants.MIN_LON || longitude > MGRSConstants.MAX_LON) {
+      const range = MGRSConstants.MAX_LON - MGRSConstants.MIN_LON;
+      longitude = ((((longitude - MGRSConstants.MIN_LON) % range) + range) % range) + MGRSConstants.MIN_LON;
+    }
+    return longitude;
+  }
+
+  /**
    * Get the zone number of the longitude (degrees between
    * {@link MGRSConstants#MIN_LON} and {@link MGRSConstants#MAX_LON})
    *
@@ -275,9 +293,7 @@ export class GridZones {
    */
   public static getZoneNumberFromLongitude(longitude: number, eastern = true): number {
     // Normalize the longitude if needed
-    if (longitude < MGRSConstants.MIN_LON || longitude > MGRSConstants.MAX_LON) {
-      longitude = ((longitude - MGRSConstants.MIN_LON) % (2 * MGRSConstants.MAX_LON)) + MGRSConstants.MIN_LON;
-    }
+    longitude = this.normalizeLongitude(longitude);
 
     // Determine the zone
     const zoneValue = (longitude - MGRSConstants.MIN_LON) / MGRSConstants.ZONE_WIDTH;
